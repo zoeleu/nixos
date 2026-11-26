@@ -183,6 +183,12 @@
   networking.firewall.extraInputRules = ''
     iifname != "incusbr*" ip saddr 192.168.1.0/24 accept
   '';
+  # The ISP drops traffic to the Cloudflare IPs this Epic/Unreal host resolves
+  # to (104.18.20.177, 104.18.21.177) while other Cloudflare IPs work, so pin
+  # it to one that answers. Remove once
+  # `curl -m 10 --resolve static-assets-prod.unrealengine.com:443:104.18.20.177 https://static-assets-prod.unrealengine.com/`
+  # gets a reply (a 403 counts) instead of timing out.
+  networking.hosts."104.18.20.94" = [ "static-assets-prod.unrealengine.com" ];
   # Instances are reachable from the host as <name>.incus (ssh baseplate-dev.incus).
   # The bridge's dnsmasq already answers for them; systemd-resolved sends
   # only *.incus queries there, everything else still goes to Tailscale's
