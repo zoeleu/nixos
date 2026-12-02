@@ -84,6 +84,35 @@
   # --- Boot ---
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  # Windows 11 lives on its own disk (the Samsung 850 EVO SATA SSD) with its
+  # own ESP. systemd-boot only finds Windows on the ESP it booted from, so
+  # this menu entry starts the UEFI shell, whose startup.nsh (it runs the
+  # one next to shell.efi) looks through every filesystem for Windows' boot
+  # manager. Searching instead of a fixed handle (what
+  # boot.loader.systemd-boot.windows wants) keeps working when the firmware
+  # renumbers disks, e.g. with a USB stick plugged in.
+  boot.loader.systemd-boot.extraFiles = {
+    "efi/windows/shell.efi" = "${pkgs.edk2-uefi-shell}/shell.efi";
+    "efi/windows/startup.nsh" = pkgs.writeText "windows-startup.nsh" ''
+      @echo -off
+      # Firmware may have started only the disk it booted from
+      connect -r
+      map -r > NUL
+      for %i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+        if exist FS%i:\EFI\Microsoft\Boot\bootmgfw.efi then
+          FS%i:\EFI\Microsoft\Boot\bootmgfw.efi
+        endif
+      endfor
+      echo "Windows Boot Manager not found on any disk."
+      pause
+    '';
+  };
+  boot.loader.systemd-boot.extraEntries."windows.conf" = ''
+    title Windows 11
+    efi /efi/windows/shell.efi
+    options -nointerrupt -nomap -noversion -delay 0
+    sort-key o_windows
+  '';
   # Boot splash (themed in modules/branding.nix); it shows the disk
   # passphrase prompt itself, typed on the keyboard as before
   boot.plymouth.enable = true;
