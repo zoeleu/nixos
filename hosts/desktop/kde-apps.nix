@@ -180,7 +180,14 @@
     picmi
     pim-data-exporter
     pim-sieve-editor
-    plasma-camera
+    # libcamera renamed properties::CameraLocation* to properties::Location*;
+    # plasma-camera 26.08.3 still uses the old names. Drop once nixpkgs builds it.
+    (plasma-camera.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace src/plasmacamera.cpp \
+          --replace-fail properties::CameraLocation properties::Location
+      '';
+    }))
     plasmatube
     poxml
     qmlkonsole
