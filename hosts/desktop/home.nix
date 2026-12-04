@@ -52,6 +52,12 @@ in
   # (overlays/codex.nix), as everywhere else.
   programs.mcp.servers = { inherit rea; };
   programs.claude-code.package = claude-code;
+  # `claude-personal`: Claude Code with its own config dir (~/.claude_personal)
+  # and the account signed in there with /login. Runs the unwrapped binary,
+  # because the sops token above would override that login.
+  programs.fish.functions.claude-personal = ''
+    CLAUDE_CONFIG_DIR=~/.claude_personal ${pkgs.claude-code}/bin/claude $argv
+  '';
   programs.codex = {
     enable = true;
     mutableSettings = true;
