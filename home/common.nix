@@ -17,6 +17,7 @@ in
 
   home.packages = [
     pkgs.bitwarden-desktop
+    pkgs.wl-clipboard # wl-copy/wl-paste (Plasma is Wayland; agents paste images with it)
     # Include the optional dependencies needed by the dmypy daemon.
     (pkgs.python3.withPackages (ps: [ ps.mypy ] ++ ps.mypy.optional-dependencies.dmypy))
   ];
