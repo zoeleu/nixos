@@ -331,6 +331,7 @@
 
   environment.systemPackages = with pkgs; [
     inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.delta.packages.${pkgs.stdenv.hostPlatform.system}.delta # Delta (flake.nix)
     google-chrome
     # ChatGPT desktop app (OpenAI's Linux build; includes the Codex app),
     # using nixpkgs' codex (overlays/codex.nix) instead of its bundled copy.

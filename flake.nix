@@ -31,6 +31,12 @@
     # matches what Zed pushes to zed.cachix.org (hosts/desktop), so it
     # downloads instead of compiling. Zed updates its lock often.
     zed.url = "github:zed-industries/zed";
+    # Delta (Zed's AI coding app), official binaries packaged by Zed.
+    # Prebuilt, so it follows our nixpkgs (and graphics stack) like the rest.
+    delta = {
+      url = "github:zed-industries/delta-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Declarative disk partitioning, used by the installer ISO
     disko = {
       url = "github:nix-community/disko";
