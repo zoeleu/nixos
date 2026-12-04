@@ -21,8 +21,8 @@ let
 
       Test the config in /etc/nixos (override with ZNIX_DIR):
         check [HOST...]   evaluate every host (nixos + CI configurations), or only HOST
-        dry [HOST]        what would be downloaded/compiled (default: this machine)
-        build [HOST]      build the system and show what changes vs the running one
+        dry [HOST] [FLAGS]   what would be downloaded/compiled (default: this machine)
+        build [HOST] [FLAGS] build the system and show what changes vs the running one
         vm [TEST...]      run the NixOS VM tests (default: all of them)
         lint              actionlint the CI workflows
 
@@ -32,6 +32,7 @@ let
                           --hold: also pause automatic updates so CI's build
                           doesn't replace it (undo: os resume / os update)
         boot              make it the default for the next boot only
+      Other flags go to nix / nixos-rebuild, e.g. znix switch --max-jobs 1 --cores 10
       USAGE
       }
 
@@ -43,6 +44,13 @@ let
           echo "warning: untracked files are invisible to nix (git add them):" >&2
           printf '  %s\n' "$untracked" >&2
         fi
+      }
+
+      # Optional HOST as first argument (default: this machine); flags after it
+      # (--max-jobs, --cores, ...) are passed on to nix
+      host_arg() {
+        if [ "$#" -gt 0 ] && [ "''${1#-}" = "$1" ]; then host=$1 shifted=1
+        else host=$(hostname) shifted=0; fi
       }
 
       attrs() { nix eval --json "$dir#$1" --apply builtins.attrNames | jq -r '.[]'; }
@@ -72,12 +80,13 @@ let
           ;;
         dry)
           warn_untracked
-          nix build --dry-run "$dir#nixosConfigurations.''${1:-$(hostname)}.config.system.build.toplevel"
+          host_arg "$@"; shift "$shifted"
+          nix build --dry-run "$dir#nixosConfigurations.$host.config.system.build.toplevel" "$@"
           ;;
         build)
           warn_untracked
-          host=''${1:-$(hostname)}
-          out=$(nix build --no-link --print-out-paths -L "$dir#nixosConfigurations.$host.config.system.build.toplevel")
+          host_arg "$@"; shift "$shifted"
+          out=$(nix build --no-link --print-out-paths -L "$dir#nixosConfigurations.$host.config.system.build.toplevel" "$@")
           bold "$out"
           if [ "$host" = "$(hostname)" ]; then nvd diff /run/current-system "$out"; fi
           ;;
@@ -93,11 +102,18 @@ let
           ;;
         test|switch|boot)
           warn_untracked
-          if [ "$cmd" = switch ] && [ "''${1:-}" = --hold ]; then
-            sudo touch "$hold"
-            echo "Automatic updates paused until: os resume (or os update)"
-          fi
-          sudo nixos-rebuild "$cmd" --flake "$dir"
+          # --hold is ours; every other flag goes to nixos-rebuild
+          # (e.g. znix switch --max-jobs 1 --cores 10)
+          args=()
+          for a in "$@"; do
+            if [ "$cmd" = switch ] && [ "$a" = --hold ]; then
+              sudo touch "$hold"
+              echo "Automatic updates paused until: os resume (or os update)"
+            else
+              args+=("$a")
+            fi
+          done
+          sudo nixos-rebuild "$cmd" --flake "$dir" "''${args[@]}"
           if [ "$cmd" != test ] && [ ! -e "$hold" ]; then
             echo "Note: the next automatic update replaces this with CI's build of main."
             echo "      Push the change, or use: znix switch --hold"
