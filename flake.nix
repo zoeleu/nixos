@@ -37,6 +37,10 @@
       url = "github:zed-industries/delta-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Affinity v3 under Wine (hosts/desktop). Not following our nixpkgs on
+    # purpose: with its own pin its Wine downloads from cache.forall.systems
+    # instead of compiling.
+    affinity-nix.url = "github:mrshmllow/affinity-nix";
     # Declarative disk partitioning, used by the installer ISO
     disko = {
       url = "github:nix-community/disko";

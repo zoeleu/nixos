@@ -9,6 +9,17 @@
 # existed; it is unused now.)
 { config, lib, pkgs, inputs, ciBuild ? false, ... }:
 
+let
+  # Affinity v3 (Photo/Designer/Publisher in one app) from affinity-nix,
+  # built with that flake's own nixpkgs so Wine and the prefix layers come
+  # from cache.forall.systems. Its `packages` output refuses unfree, hence
+  # the overlay on an unfree-allowed import of the same nixpkgs.
+  affinity = (import inputs.affinity-nix.inputs.nixpkgs {
+    system = pkgs.stdenv.hostPlatform.system;
+    config.allowUnfree = true;
+    overlays = [ inputs.affinity-nix.overlays.default ];
+  }).affinity-v3;
+in
 {
   # The kernel (kernel.nix, Zen) comes prebuilt from cache.nixos.org;
   # modules/ci.nix still lists it, so CI only downloads it.
@@ -17,12 +28,17 @@
     inherit (pkgs) codex; # overlays/codex.nix, so never in cache.nixos.org
     # Zed's flake; usually fetched from zed.cachix.org, built by CI when not
     zed = config.home-manager.users.zoe.programs.zed-editor.package;
+    # Wine comes from cache.forall.systems; the prefix with Affinity installed
+    # in it is never in a public cache, so CI builds it (unfree: our Attic only)
+    inherit affinity;
   };
 
-  # Zed's own binary cache, for the zed flake input (CI uses it too)
-  nix.settings.substituters = [ "https://zed.cachix.org" ];
+  # Zed's own binary cache, for the zed flake input, and affinity-nix's,
+  # for its Wine (CI uses both too)
+  nix.settings.substituters = [ "https://zed.cachix.org" "https://cache.forall.systems" ];
   nix.settings.trusted-public-keys = [
     "zed.cachix.org-1:/pHQ6dpMsAZk2DiP4WCL0p9YDNKWj2Q5FL20bNmw1cU="
+    "cache.forall.systems:5PmD7QO4MSF8YgyRZtkSGXRDo96H3bybIf2SsQh8ScI="
   ];
 
   imports = [
@@ -332,6 +348,7 @@
   environment.systemPackages = with pkgs; [
     inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.delta.packages.${pkgs.stdenv.hostPlatform.system}.delta # Delta (flake.nix)
+    affinity # Affinity v3 under Wine (top of this file); Photo = "Pixel" persona
     google-chrome
     # ChatGPT desktop app (OpenAI's Linux build; includes the Codex app),
     # using nixpkgs' codex (overlays/codex.nix) instead of its bundled copy.
